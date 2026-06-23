@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wizz Air A320 Checklists</title>
+    <style>
+        :root {
+            --wizz-pink: #e1007a;
+            --success-green-day: #28a745;
+            --success-green-night: #39ff14;
+        }
+
+        body.day-mode {
+            --wizz-blue: #002d5b;
+            --bg-color: #f4f4f4;
+            --card-bg: #ffffff;
+            --text-color: #000000;
+            --item-border: #eeeeee;
+            --success-green: var(--success-green-day);
+            --header-text: #ffffff;
+            --hidden-bg: #eeeeee;
+            --toggle-icon-color: #ffffff;
+        }
+
+        body.night-mode {
+            --wizz-blue: #001a35;
+            --bg-color: #0a0a0a;
+            --card-bg: #1a1a1a;
+            --text-color: #d1d1d1;
+            --item-border: #333333;
+            --success-green: var(--success-green-night);
+            --header-text: #ffffff;
+            --hidden-bg: #222222;
+            --toggle-icon-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        header {
+            background-color: var(--wizz-blue);
+            color: var(--header-text);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 4px solid var(--wizz-pink);
+            border-top: 4px solid var(--wizz-pink);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title { font-weight: bold; margin-left: 15px; font-size: 1.2rem; }
+        .mode-toggle-container { margin-right: 15px; }
+
+        .toggle-btn {
+            background: transparent;
+            border: 2px solid var(--toggle-icon-color);
+            color: var(--toggle-icon-color);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .mode-icon { width: 24px; height: 24px; fill: currentColor; }
+
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px 140px 15px; }
+
+        #menu-view { display: block; }
+        #checklist-view { display: none; background: var(--card-bg); border-radius: 12px; padding: 20px; min-height: 80vh; }
+
+        .menu-btn {
+            display: block;
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--item-border);
+            padding: 20px;
+            margin-bottom: 10px;
+            text-align: left;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-color);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .menu-btn.completed { border-color: var(--success-green); color: var(--success-green); }
+
+        .menu-footer-controls {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-color);
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 830px;
+            margin: 0 auto;
+        }
+
+        .trainer-mode-select { display: flex; gap: 8px; }
+
+        .t-btn {
+            flex: 1;
+            padding: 12px 5px;
+            font-size: 0.7rem;
+            border: 1px solid var(--wizz-pink);
+            background: transparent;
+            color: var(--text-color);
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .t-btn.active { background: var(--wizz-pink); color: white; }
+        
+        .reset-all-btn {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid #999;
+            color: #999;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .checklist-title-banner {
+            background-color: var(--wizz-blue);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-left: 10px solid var(--wizz-pink);
+            border-right: 10px solid var(--wizz-pink);
+            margin-bottom: 25px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .checklist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 15px 10px;
+            border-bottom: 1px solid var(--item-border);
+            cursor: pointer;
+        }
+
+        .hidden-text { visibility: hidden; }
+        .revealed-text { visibility: visible; }
+        .active-row { border-left: 6px solid var(--wizz-pink); background: var(--hidden-bg); }
+        .completed-row { color: var(--success-green) !important; }
+
+        .label { font-weight: bold; flex: 1; }
+        .response { text-align: right; font-weight: bold; min-width: 100px; }
+
+        .controls { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; }
+        .btn { 
+            padding: 15px; 
+            border: 2px solid var(--wizz-pink); 
+            border-radius: 5px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            background-color: var(--wizz-blue);
+            color: white;
+            text-transform: uppercase;
+        }
+        .btn-half { flex: 1; min-width: 45%; }
+        .btn-full { width: 100%; }
+        
+        .btn-complete { margin-bottom: 5px; transition: all 0.3s ease; }
+        .btn-complete.active { color: var(--success-green); border-color: var(--success-green); }
+
+    </style>
+</head>
+<body class="day-mode">
+
+<header>
+    <div class="header-title">A320 CHECKLISTS</div>
+    <div class="mode-toggle-container">
+        <button class="toggle-btn" onclick="toggleDayNight()" id="mode-btn">
+            <svg id="moon-icon" class="mode-icon" viewBox="0 0 24 24"><path d="M12.1,22c-4.9,0-9-4.1-9-9s4.1-9,9-9c0.9,0,1.7,0.1,2.5,0.4c0.4,0.1,0.6,0.6,0.4,1c-0.2,0.4-0.6,0.6-1,0.4c-0.6-0.2-1.3-0.3-1.9-0.3c-3.6,0-6.5,2.9-6.5,6.5s2.9,6.5,6.5,6.5c2.3,0,4.4-1.2,5.6-3.1c0.2-0.4,0.7-0.5,1.1-0.2c0.4,0.2,0.5,0.7,0.2,1.1C17.7,20.4,15,22,12.1,22z"/></svg>
+            <svg id="sun-icon" class="mode-icon" viewBox="0 0 24 24" style="display:none;"><path d="M12,7c-2.8,0-5,2.2-5,5s2.2,5,5,5s5-2.2,5-5S14.8,7,12,7z M12,15c-1.7,0-3-1.3-3-3s1.3-3,3-3s3,1.3,3,3S13.7,15,12,15z M12,5c0.6,0,1-0.4,1-1V3c0-0.6-0.4-1-1-1s-1,0.4-1,1v1C11,4.6,11.4,5,12,5z M12,19c-0.6,0-1,0.4-1,1v1c0,0.6,0.4,1,1,1s1-0.4,1-1v-1C13,19.4,12.6,19,12,19z M5,12c0-0.6-0.4-1-1-1H3c-0.6,0-1,0.4-1,1s0.4,1,1,1h1C4.6,13,5,12.6,5,12z M21,11h-1c-0.6,0-1,0.4-1,1s0.4,1,1,1h1c0.6,0,0.4-1,0.4-1S21.6,11,21,11z M7.1,7.1c0.4-0.4,0.4-1,0-1.4L6.4,5c-0.4-0.4-1-0.4-1.4,0S4.6,5.6,5,6l0.7,0.7C6.1,7.1,6.7,7.1,7.1,7.1z M18.3,18.3c0.4-0.4,0.4-1,0-1.4l-0.7-0.7c-0.4-0.4-1-0.4-1.4,0s-0.4,1,0,1.4l0.7,0.7C17.3,18.7,17.9,18.7,18.3,18.3z M7.1,16.9c-0.4-0.4-1-0.4-1.4,0l-0.7,0.7c-0.4,0.4-0.4,1,0,1.4s1,0.4,1.4,0l0.7-0.7C7.5,17.9,7.5,17.3,7.1,16.9z M18.3,5.7c-0.4-0.4-1-0.4-1.4,0l-0.7,0.7c-0.4,0.4-0.4,1,0,1.4s1,0.4,1.4,0l0.7-0.7C18.7,6.7,18.7,6.1,18.3,5.7z"/></svg>
+        </button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="menu-view">
+        <div id="menu-items"></div>
+        <div class="menu-footer-controls">
+            <div class="trainer-mode-select">
+                <button id="t0" class="t-btn active" onclick="setTrainerMode(0)">STANDARD</button>
+                <button id="t1" class="t-btn" onclick="setTrainerMode(1)">HIDE ANSWERS</button>
+                <button id="t2" class="t-btn" onclick="setTrainerMode(2)">HIDE ALL</button>
+            </div>
+            <button class="reset-all-btn" onclick="resetAllChecklists()">RESET ALL PROGRESS</button>
+        </div>
+    </div>
+
+    <div id="checklist-view">
+        <div id="section-title" class="checklist-title-banner"></div>
+        <div id="items-container"></div>
+        <div class="controls">
+            <button id="complete-btn" class="btn btn-full btn-complete" onclick="handleCompleteBtnClick()">CHECKLIST COMPLETED</button>
+            <button class="btn btn-half" onclick="showMenu()">BACK</button>
+            <button class="btn btn-half" onclick="resetCurrent()">RESET</button>
+            <button id="next-btn" class="btn btn-full" onclick="goToNext()"></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        "COCKPIT PREPARATION CHECKLIST": [{ label: "GEAR PINS & COVERS", response: "REMOVED" }, { label: "FUEL QUANTITY", response: "___ KILOGRAMS - BALANCED" }, { label: "SEAT BELTS", response: "ON" }, { label: "COCKPIT PREPARATION", response: "COMPLETED (BOTH)" }, { label: "ADIRS", response: "NAV" }, { label: "BARO REF", response: "QNH __ (BOTH)" }],
+        "BEFORE START CHECKLIST": [{ label: "PARKING BRAKE", response: "SET" }, { label: "MOBILE PHONES & EFBs", response: "OFF - FLIGHT MODE" }, { label: "ATC", response: "SET" }, { label: "TAKE-OFF SPEEDS & THRUST", response: "V1__ VR__ V2__ FLEX__" }, { label: "WINDOWS", response: "CLOSED (BOTH)" }, { label: "BEACON", response: "ON" }],
+        "AFTER START CHECKLIST": [{ label: "ANTI-ICE", response: "ON / OFF" }, { label: "ECAM STATUS", response: "CHECKED" }, { label: "PITCH TRIM", response: "__ PERCENT" }, { label: "RUDDER TRIM", response: "NEUTRAL" }],
+        "TAXI CHECKLIST": [{ label: "FLIGHT CONTROLS", response: "CHECKED (BOTH)" }, { label: "FLAPS", response: "CONF__ INSERTED - CONF__ DISPLAYED" }, { label: "RADAR & PREDICTIVE WINDSHEAR", response: "ON & AUTO" }, { label: "ENGINE MODE SELECTOR", response: "NORMAL" }, { label: "ECAM MEMO", response: "TAKE-OFF NO BLUE" }],
+        "LINE-UP CHECKLIST": [{ label: "TAKE-OFF RUNWAY", response: "RWY __ INTERSECTION __ / FULL LENGTH" }, { label: "TCAS", response: "TA-RA" }, { label: "PACK 1 & 2", response: "ON / OFF" }],
+        "APPROACH CHECKLIST": [{ label: "BARO REF", response: "QNH __ (BOTH)" }, { label: "SEAT BELTS", response: "ON" }, { label: "MINIMUM", response: "__ FEET" }, { label: "AUTO BRAKE", response: "LOW / MEDIUM" }, { label: "ENGINE MODE SELECTOR", response: "NORMAL" }],
+        "LANDING CHECKLIST": [{ label: "ECAM MEMO", response: "LANDING NO BLUE" }],
+        "AFTER LANDING CHECKLIST": [{ label: "FLAPS", response: "RETRACTED" }, { label: "RADAR & PREDICTIVE WINDSHEAR", response: "OFF" }],
+        "PARKING CHECKLIST": [{ label: "PARKING BRAKE OR CHOCKS", response: "SET" }, { label: "ENGINES", response: "OFF" }, { label: "EXTERNAL LIGHTS", response: "SET" }, { label: "FUEL PUMPS", response: "OFF" }, { label: "YELLOW ELEC PUMP", response: "OFF" }]
+    };
+
+    const keys = Object.keys(data);
+    let trainerMode = 0; 
+    let currentKeyIndex = 0;
+    let activeItemIndex = 0;
+    let itemProgress = []; 
+    let checklistCompletionStatus = new Array(keys.length).fill(false);
+
+    function buildMenu() {
+        const menuItems = document.getElementById('menu-items');
+        menuItems.innerHTML = "";
+        keys.forEach((key, index) => {
+            const b = document.createElement('button');
+            b.className = 'menu-btn' + (checklistCompletionStatus[index] ? ' completed' : '');
+            b.innerText = key;
+            b.onclick = () => startChecklist(index);
+            menuItems.appendChild(b);
+        });
+    }
+
+    function setTrainerMode(m) {
+        trainerMode = m;
+        document.querySelectorAll('.t-btn').forEach((b, i) => {
+            b.classList.toggle('active', i === m);
+        });
+    }
+
+    function toggleDayNight() {
+        const body = document.body;
+        const moon = document.getElementById('moon-icon');
+        const sun = document.getElementById('sun-icon');
+        if (body.classList.contains('day-mode')) {
+            body.classList.replace('day-mode', 'night-mode');
+            moon.style.display = "none"; sun.style.display = "block";
+        } else {
+            body.classList.replace('night-mode', 'day-mode');
+            moon.style.display = "block"; sun.style.display = "none";
+        }
+    }
+
+    function startChecklist(index) {
+        currentKeyIndex = index;
+        activeItemIndex = 0;
+        itemProgress = new Array(data[keys[index]].length).fill(0);
+        document.getElementById('menu-view').style.display = 'none';
+        document.getElementById('checklist-view').style.display = 'block';
+        const title = keys[index];
+        document.getElementById('section-title').innerText = title;
+        updateCompleteBtnLabel(title);
+        
+        if (checklistCompletionStatus[index]) {
+            document.getElementById('complete-btn').classList.add('active');
+            itemProgress.fill(2);
+            activeItemIndex = itemProgress.length;
+        } else { document.getElementById('complete-btn').classList.remove('active'); }
+
+        const nextBtn = document.getElementById('next-btn');
+        if (index < keys.length - 1) {
+            nextBtn.style.display = 'block';
+            nextBtn.innerText = "NEXT: " + keys[index + 1];
+        } else { nextBtn.style.display = 'none'; }
+        
+        render();
+        window.scrollTo(0,0);
+    }
+
+    function updateCompleteBtnLabel(title) {
+        document.getElementById('complete-btn').innerText = title + " COMPLETED";
+    }
+
+    function render() {
+        const container = document.getElementById('items-container');
+        container.innerHTML = "";
+        const items = data[keys[currentKeyIndex]];
+        items.forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = 'checklist-item';
+            let labelClass = "revealed-text";
+            let respClass = "revealed-text";
+            if (trainerMode === 1) {
+                if (i === activeItemIndex) { div.classList.add('active-row'); respClass = "hidden-text"; }
+                else if (i > activeItemIndex) { respClass = "hidden-text"; }
+                else { div.classList.add('completed-row'); }
+            } else if (trainerMode === 2) {
+                if (i === activeItemIndex) div.classList.add('active-row');
+                if (itemProgress[i] === 0) { labelClass = "hidden-text"; respClass = "hidden-text"; }
+                else if (itemProgress[i] === 1) { labelClass = "revealed-text"; respClass = "hidden-text"; }
+                if (itemProgress[i] === 2 || i < activeItemIndex) { div.classList.add('completed-row'); }
+            } else { if (itemProgress[i] === 2) div.classList.add('completed-row'); }
+            div.innerHTML = `<span class="label ${labelClass}">${item.label}</span><span class="response ${respClass}">${item.response}</span>`;
+            div.onclick = () => handleInteraction(i);
+            container.appendChild(div);
+        });
+        checkAutoCompletion();
+    }
+
+    function handleInteraction(i) {
+        if (i !== activeItemIndex && trainerMode !== 0) return;
+        if (trainerMode === 0) { itemProgress[i] = (itemProgress[i] === 2) ? 0 : 2; }
+        else if (trainerMode === 1) { activeItemIndex++; }
+        else if (trainerMode === 2) {
+            if (itemProgress[i] === 0) { itemProgress[i] = 1; }
+            else { itemProgress[i] = 2; activeItemIndex++; }
+        }
+        render();
+    }
+
+    function checkAutoCompletion() {
+        const itemsCount = data[keys[currentKeyIndex]].length;
+        let isComplete = (trainerMode === 0) ? itemProgress.every(v => v === 2) : activeItemIndex >= itemsCount;
+        const completeBtn = document.getElementById('complete-btn');
+        if (isComplete) { 
+            completeBtn.classList.add('active'); 
+            checklistCompletionStatus[currentKeyIndex] = true; 
+        } else { 
+            completeBtn.classList.remove('active'); 
+            checklistCompletionStatus[currentKeyIndex] = false; 
+        }
+    }
+
+    function handleCompleteBtnClick() {
+        const completeBtn = document.getElementById('complete-btn');
+        // If already green/active, take back to menu
+        if (completeBtn.classList.contains('active')) {
+            showMenu();
+        } else {
+            // Otherwise, perform the "Master Complete" action
+            itemProgress.fill(2); 
+            activeItemIndex = itemProgress.length;
+            checklistCompletionStatus[currentKeyIndex] = true; 
+            render();
+        }
+    }
+
+    function resetAllChecklists() { checklistCompletionStatus.fill(false); buildMenu(); }
+
+    function showMenu() {
+        buildMenu();
+        document.getElementById('menu-view').style.display = 'block';
+        document.getElementById('checklist-view').style.display = 'none';
+        window.scrollTo(0,0);
+    }
+
+    function resetCurrent() {
+        activeItemIndex = 0; 
+        itemProgress.fill(0);
+        checklistCompletionStatus[currentKeyIndex] = false;
+        document.getElementById('complete-btn').classList.remove('active');
+        render();
+    }
+
+    function goToNext() { if (currentKeyIndex < keys.length - 1) startChecklist(currentKeyIndex + 1); }
+
+    buildMenu();
+</script>
+</body>
+</html>
